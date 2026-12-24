@@ -2,20 +2,43 @@
 
 **A status page showing whether independent checks of the Stellar ledger still add up.**
 
-![Status](https://img.shields.io/badge/status-planned-lightgrey.svg) [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+![Status](https://img.shields.io/badge/status-early%20version-yellow.svg) [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-> **Status:** planned. There is no code or data here yet. Work starts when the main tool can check real data and print JSON. The main project is [ledgersentry/ledgersentry](https://github.com/ledgersentry/ledgersentry).
+> **Status:** the pages work with saved results. The site is not published anywhere yet. The main project is [ledgersentry/ledgersentry](https://github.com/ledgersentry/ledgersentry).
 
 ## Why this exists
 
 If [ledgersentry](https://github.com/ledgersentry/ledgersentry) runs quietly on one computer, only one person benefits. A public page lets everyone see what was checked, when, and with what result.
 
-## What we are building
+## Try it
+
+You need [Node.js](https://nodejs.org) 22.18 or newer. There is nothing to install.
+
+```bash
+git clone https://github.com/ledgersentry/web ledgersentry-web
+cd ledgersentry-web
+npm run build
+```
+
+Open `dist/index.html` in a browser. The results are invented, and every page says so.
+
+### With real results
+
+You also need [Go](https://go.dev/dl/) 1.25 or newer. Start in the folder above this one:
+
+```bash
+git clone https://github.com/ledgersentry/ledgersentry
+git clone https://github.com/ledgersentry/replay-cases
+(cd ledgersentry && go run ./cmd/ledgersentry check --json ../replay-cases/cases/healthy-*/) > results.json
+cd ledgersentry-web
+npm run build -- --results ../results.json --checked-at "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+```
+
+## The pages
 
 | Page | What it shows |
 |---|---|
 | Status | The latest result for each token, and which ledgers were checked |
-| Run | One check in detail: range, data source, result |
 | Coverage | What is checked and, just as clearly, **what is not** |
 | Method | How the sums are done, in plain words |
 
@@ -36,33 +59,38 @@ flowchart LR
 - **A mismatch never appears automatically.** It could be our own bug, or a real flaw that attackers would like to know about. The page says that a check is under review, without details.
 - **Coverage gets its own page.** "Everything matches" misleads if only one token was checked.
 - **Old results look old.** If checks stop, the page must say so and not keep showing the last good result.
+- **No framework.** A visitor gets plain pages, and a contributor can read the whole program in an hour. Development uses TypeScript and nothing else.
+- **Unknown values stop the build.** If the main tool changes its output, we keep the old page and do not publish a wrong one.
 
-## First version
+## What works and what does not
 
-It is finished when all of these are true:
+| Works | Not yet |
+|---|---|
+| Status, coverage and method | A published site |
+| Pages that work without JavaScript, with a keyboard, on a phone, and in light and dark | A test with a real screen reader |
+| A warning when the results are more than a few days old | An automatic accessibility check |
+| Text from results is always escaped, and no script from another site can run | More languages |
 
-- [ ] The status page is built from saved results.
-- [ ] It shows match, incomplete, under review and out of date.
-- [ ] The checked ledger range appears beside every result.
-- [ ] The coverage page lists what is not checked.
-- [ ] It works on a phone, with a keyboard and with a screen reader.
-
-Planned layout:
+## Project structure
 
 ```text
-src/pages/        status, run, coverage, method
-src/components/   result, ledger range, last checked
-sample/           saved results
+src/pages.ts     what each page says; most work happens here
+src/site.ts      name, menu and links
+src/layout.ts    the frame around every page
+src/html.ts      builds HTML and escapes every value
+src/check.ts     checks the results of the main tool
+src/build.ts     writes the files
+public/          styles and one small script
+sample/          invented results, the same as the main tool's own sample
+test/            rules for every page, and rules for what this site may say
 ```
-
-The planned language is TypeScript. The framework will be chosen in the first design issue.
 
 ## Roadmap
 
 | Stage | Work |
 |---|---|
-| 1 | Status page from saved results |
-| 2 | Coverage and method pages |
+| 1 (done) | Status, coverage and method, from saved results |
+| 2 | Results from the real network, when the main tool can read it |
 | 3 | History of runs |
 | 4 | A feed for other tools |
 

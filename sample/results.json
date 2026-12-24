@@ -1,0 +1,33 @@
+[
+  {
+    "case": "healthy",
+    "result": "match",
+    "from_ledger": 100,
+    "to_ledger": 104,
+    "accounts_checked": 3,
+    "mismatches": []
+  },
+  {
+    "case": "damaged",
+    "result": "mismatch",
+    "from_ledger": 100,
+    "to_ledger": 104,
+    "accounts_checked": 3,
+    "mismatches": [
+      {
+        "account": "bola",
+        "expected": "280",
+        "found": "270"
+      }
+    ]
+  },
+  {
+    "case": "missing-ledger",
+    "result": "incomplete",
+    "from_ledger": 100,
+    "to_ledger": 104,
+    "accounts_checked": 0,
+    "mismatches": [],
+    "reason": "expected ledger 102 but found 103"
+  }
+]
