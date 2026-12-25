@@ -5,6 +5,7 @@
     "from_ledger": 100,
     "to_ledger": 104,
     "accounts_checked": 3,
+    "accounts_moved": 3,
     "mismatches": []
   },
   {
@@ -13,6 +14,7 @@
     "from_ledger": 100,
     "to_ledger": 104,
     "accounts_checked": 3,
+    "accounts_moved": 3,
     "mismatches": [
       {
         "account": "bola",
@@ -27,6 +29,7 @@
     "from_ledger": 100,
     "to_ledger": 104,
     "accounts_checked": 0,
+    "accounts_moved": 0,
     "mismatches": [],
     "reason": "expected ledger 102 but found 103"
   }

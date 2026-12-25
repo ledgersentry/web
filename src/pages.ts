@@ -12,6 +12,8 @@ interface Run {
   from: number;
   to: number;
   accounts: number;
+  /** Accounts whose balance changed. If there are none, a match says little. */
+  moved: number;
   reason: string;
 }
 
@@ -32,6 +34,7 @@ export function read(json: unknown): Run[] {
       from: whole(from, "from_ledger"),
       to: whole(from, "to_ledger"),
       accounts: whole(from, "accounts_checked"),
+      moved: whole(from, "accounts_moved"),
       // A mismatch could be our own mistake, or a flaw that an attacker would
       // like to know about. Its details stop here and reach no page.
       reason: result === "mismatch" ? "" : optional(from, "reason"),
@@ -74,7 +77,8 @@ ${runs.map((r) => html`<li>
 <p>${badge(WORDS[r.result].tone, WORDS[r.result].title)}</p>
 <p>${WORDS[r.result].meaning}</p>
 ${r.reason !== "" && html`<p>Reason: ${r.reason}</p>
-`}<p class="soft">Ledgers ${r.from} to ${r.to}${r.result === "match" && `, ${r.accounts} accounts`}</p>
+`}<p class="soft">Ledgers ${r.from} to ${r.to}${r.result === "match" && `, ${r.accounts} accounts, ${r.moved} of them with a change`}</p>${r.result === "match" && r.moved === 0 && html`
+<p class="soft">Nobody we followed moved this token during the check, so this result says little.</p>`}
 </li>
 `)}</ul>`;
 }
