@@ -2,10 +2,11 @@ import { type Fields, list, object, oneOf, optional, text } from "./check.ts";
 import { type Html, html } from "./html.ts";
 import { type Page, badge } from "./layout.ts";
 
-const RESULTS = ["match", "mismatch", "incomplete"] as const;
+const RESULTS = ["match", "mismatch", "incomplete", "disagreement"] as const;
 type Result = (typeof RESULTS)[number];
 
-/** What may be published. It has no place for the details of a mismatch. */
+/** What may be published. It has no place for the details of a mismatch
+ * or of a disagreement between servers. */
 interface Run {
   name: string;
   result: Result;
@@ -15,6 +16,8 @@ interface Run {
   /** Accounts whose balance changed. If there are none, a match says little. */
   moved: number;
   reason: string;
+  /** How many servers gave the same balances. 0 if that was not recorded. */
+  servers: number;
 }
 
 function whole(from: Fields, key: string): number {
@@ -38,6 +41,7 @@ export function read(json: unknown): Run[] {
       // A mismatch could be our own mistake, or a flaw that an attacker would
       // like to know about. Its details stop here and reach no page.
       reason: result === "mismatch" ? "" : optional(from, "reason"),
+      servers: from.servers === undefined ? 0 : whole(from, "servers"),
     };
   });
 }
@@ -57,6 +61,11 @@ const WORDS: Record<Result, { tone: "good" | "look" | "unsure"; title: string; m
     tone: "unsure",
     title: "Incomplete",
     meaning: "Some data was missing, so there is no answer. This is neither good nor bad news.",
+  },
+  disagreement: {
+    tone: "look",
+    title: "Sources disagree",
+    meaning: "Two servers gave different balances for the same ledger. At least one of them is wrong, so we give no answer until a person has looked.",
   },
 };
 
@@ -78,7 +87,8 @@ ${runs.map((r) => html`<li>
 <p>${WORDS[r.result].meaning}</p>
 ${r.reason !== "" && html`<p>Reason: ${r.reason}</p>
 `}<p class="soft">Ledgers ${r.from} to ${r.to}${r.result === "match" && `, ${r.accounts} accounts, ${r.moved} of them with a change`}</p>${r.result === "match" && r.moved === 0 && html`
-<p class="soft">Nobody we followed moved this token during the check, so this result says little.</p>`}
+<p class="soft">Nobody we followed moved this token during the check, so this result says little.</p>`}${r.result === "match" && r.servers > 0 && html`
+<p class="soft">${r.servers === 1 ? "Only one server could be asked, so nobody confirmed the balances." : `${r.servers} servers gave the same balances.`}</p>`}
 </li>
 `)}</ul>`;
 }
@@ -94,7 +104,7 @@ ${runs.map((r) => html`<li>${r.name}: ledgers ${r.from} to ${r.to}</li>
 <li>Accounts that did not move the token shortly before the check. We follow at most 200</li>
 <li>Whether the token contract itself has mistakes</li>
 <li>Fees, offers, liquidity pools and other kinds of data</li>
-<li>Whether the source of our data told us the truth</li>
+<li>Whether the servers that we ask told us the truth. We compare the balances of two, but the list of changes comes from one</li>
 </ul>`;
 }
 
@@ -104,6 +114,7 @@ function method(): Html {
 <li>Read every change in every ledger after that: sent, created, destroyed or taken back.</li>
 <li>Add them up with a program that shares no code with the network.</li>
 <li>Compare the result with the balances that the network shows.</li>
+<li>Ask a second server for the same balances. If the two servers disagree, we trust neither.</li>
 </ol>
 <p>If one ledger is missing, we stop and say “incomplete”. We never guess.</p>
 ${RESULTS.map((r) => html`<h2>${badge(WORDS[r].tone, WORDS[r].title)}</h2>

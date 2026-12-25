@@ -24,3 +24,24 @@ test("every check shows its ledgers, and no page says that the ledger is correct
 test("without checks, the pages say so", () => {
   assert.match(render("[]", context).get("index.html")!, /There are no checks to show/);
 });
+
+test("servers that disagree give no answer, and the difference is not published", () => {
+  const run = {
+    case: "USDC", result: "disagreement", from_ledger: 100, to_ledger: 104, accounts_checked: 3, accounts_moved: 0, mismatches: [],
+    reason: "two servers gave different balances for the same ledger", servers: 2,
+    differences: [{ ledger: 100, account: "SECRETACCOUNT", first: "987001", second: "987002" }],
+  };
+  const site = render(JSON.stringify([run]), context);
+  assert.match(site.get("index.html")!, /Sources disagree/);
+  assert.doesNotMatch(site.get("index.html")!, /Adds up/);
+  for (const page of site.values()) assert.doesNotMatch(page, /SECRETACCOUNT|98700/);
+});
+
+test("a match says how many servers confirmed the balances", () => {
+  const match = sample.find((r: { result: string }) => r.result === "match");
+  const index = (servers?: number) => render(JSON.stringify([{ ...match, servers, second_failed: "a secret detail" }]), context).get("index.html")!;
+  assert.match(index(2), /2 servers gave the same balances/);
+  assert.match(index(1), /Only one server could be asked/);
+  assert.doesNotMatch(index(1), /secret detail/);
+  assert.doesNotMatch(index(), /server/);
+});

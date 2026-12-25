@@ -53,7 +53,7 @@ npm run build -- --results ../results.json --checked-at "$(date -u +%Y-%m-%dT%H:
 ```mermaid
 flowchart LR
     A[ledgersentry] --> B{Result}
-    B -->|match or incomplete| C[web]
+    B -->|match, incomplete<br/>or disagreement| C[web]
     B -->|mismatch| D[Checked again with<br/>a second data source]
     D -->|our mistake| E[Fixed]
     D -->|still there| F[Reported privately]
@@ -63,6 +63,7 @@ flowchart LR
 ## Decisions and why
 
 - **A mismatch never appears automatically.** It could be our own bug, or a real flaw that attackers would like to know about. The page says that a check is under review, without details.
+- **Two servers that disagree give no answer.** One of them is wrong and we cannot tell which. The page says that the sources disagree, without details.
 - **Coverage gets its own page.** "Everything matches" misleads if only one token was checked.
 - **Old results look old.** If checks stop, the page must say so and not keep showing the last good result.
 - **No framework.** A visitor gets plain pages, and a contributor can read the whole program in an hour. Development uses TypeScript and nothing else.
