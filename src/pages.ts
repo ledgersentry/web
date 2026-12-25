@@ -87,6 +87,7 @@ ${runs.map((r) => html`<li>${r.name}: ledgers ${r.from} to ${r.to}</li>
 <h2>Not checked</h2>
 <ul>
 <li>Every token and every ledger that is not listed above</li>
+<li>Accounts that did not move the token shortly before the check. We follow at most 200</li>
 <li>Whether the token contract itself has mistakes</li>
 <li>Fees, offers, liquidity pools and other kinds of data</li>
 <li>Whether the source of our data told us the truth</li>

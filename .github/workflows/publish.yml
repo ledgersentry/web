@@ -1,0 +1,65 @@
+name: Publish
+
+# Runs the main tool, builds the site with its results and publishes it. If a
+# step fails, the site that is online stays as it is, and its pages say how old
+# they are.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "7 5 * * *" # every day
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: publish
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.site.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - name: Run the main tool
+        run: |
+          git clone --depth 1 https://github.com/ledgersentry/ledgersentry "$RUNNER_TEMP/ledgersentry"
+          mkdir "$RUNNER_TEMP/real"
+          (cd "$RUNNER_TEMP/ledgersentry" && go build -o "$RUNNER_TEMP/real/ledgersentry" ./cmd/ledgersentry)
+          cd "$RUNNER_TEMP/real"
+          ./ledgersentry fetch --asset USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN --out USDC
+          ./ledgersentry fetch --asset EURC:GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2 --out EURC
+          ./ledgersentry fetch --asset AQUA:GBNZILSTVQZ4R7IKQDGHYGY2QXL5QOFJYQMXPKWRRM5PAV7Y4M67AQUA --out AQUA
+          date -u +%Y-%m-%dT%H:%M:%SZ > "$RUNNER_TEMP/time"
+          # 1 and 2 are findings such as "changed" or "unknown". They belong on
+          # the site and are not failures. An empty result is one.
+          code=0
+          ./ledgersentry check --json USDC EURC AQUA > "$RUNNER_TEMP/results.json" || code=$?
+          test "$code" -le 2
+          jq -e 'length > 0' "$RUNNER_TEMP/results.json" > /dev/null
+      - run: npm run build -- --results "$RUNNER_TEMP/results.json" --checked-at "$(cat "$RUNNER_TEMP/time")"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - id: site
+        uses: actions/deploy-pages@v4
+      - name: Tell the maintainers about a mismatch
+        run: |
+          # This log is public, so it says only that somebody has to look.
+          if jq -e 'any(.[]; .result == "mismatch")' "$RUNNER_TEMP/results.json" > /dev/null; then
+            echo "A check did not match. Repeat it yourself and compare with a second source first."
+            exit 1
+          fi

@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/ledgersentry/web/actions/workflows/ci.yml/badge.svg)](https://github.com/ledgersentry/web/actions/workflows/ci.yml) ![Status](https://img.shields.io/badge/status-early%20version-yellow.svg) [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-> **Status:** the pages work with saved results. The site is not published anywhere yet. The main project is [ledgersentry/ledgersentry](https://github.com/ledgersentry/ledgersentry).
+> **Status:** the site is online at **[ledgersentry.github.io/web](https://ledgersentry.github.io/web/)** with real results, renewed every day. The main project is [ledgersentry/ledgersentry](https://github.com/ledgersentry/ledgersentry).
 
 ![The first page of the site, with invented sample results](docs/screenshot.png)
 
@@ -24,7 +24,7 @@ cd ledgersentry-web
 npm run build
 ```
 
-Open `dist/index.html` in a browser. The results are invented, and every page says so.
+Open `dist/index.html` in a browser. Here the results are invented, and every page says so.
 
 ### With real results
 
@@ -32,11 +32,13 @@ You also need [Go](https://go.dev/dl/) 1.25 or newer. Start in the folder above 
 
 ```bash
 git clone https://github.com/ledgersentry/ledgersentry
-git clone https://github.com/ledgersentry/replay-cases
-(cd ledgersentry && go run ./cmd/ledgersentry check --json ../replay-cases/cases/healthy-*/) > results.json
+(cd ledgersentry && go run ./cmd/ledgersentry fetch --asset USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN --out real/USDC)
+(cd ledgersentry && go run ./cmd/ledgersentry check --json real/USDC) > results.json
 cd ledgersentry-web
 npm run build -- --results ../results.json --checked-at "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 ```
+
+[publish.yml](.github/workflows/publish.yml) does this every day and puts the result online. If anything fails, the old site stays, and its pages say how old they are.
 
 ## The pages
 
@@ -70,7 +72,7 @@ flowchart LR
 
 | Works | Not yet |
 |---|---|
-| Status, coverage and method | A published site |
+| Status, coverage and method | Checks of every holder of an asset |
 | Pages that work without JavaScript, with a keyboard, on a phone, and in light and dark | A test with a real screen reader |
 | A warning when the results are more than a few days old | An automatic accessibility check |
 | Text from results is always escaped, and no script from another site can run | More languages |
