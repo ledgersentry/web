@@ -105,7 +105,7 @@ The tests build every page and check it: values are escaped, links work, and the
 | Stage | Work |
 |---|---|
 | 1 (done) | Status, coverage and method, from saved results |
-| 2 | Results from the real network, when the main tool can read it |
+| 2 (done) | Results from the real network, published every day |
 | 3 | History of runs |
 | 4 | A feed for other tools |
 
