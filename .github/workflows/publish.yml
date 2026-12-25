@@ -40,9 +40,10 @@ jobs:
           mkdir "$RUNNER_TEMP/real"
           (cd "$RUNNER_TEMP/ledgersentry" && go build -o "$RUNNER_TEMP/real/ledgersentry" ./cmd/ledgersentry)
           cd "$RUNNER_TEMP/real"
-          ./ledgersentry fetch --asset USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN --out USDC
-          ./ledgersentry fetch --asset EURC:GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2 --out EURC
-          ./ledgersentry fetch --asset AQUA:GBNZILSTVQZ4R7IKQDGHYGY2QXL5QOFJYQMXPKWRRM5PAV7Y4M67AQUA --out AQUA
+          servers="--rpc https://mainnet.sorobanrpc.com --rpc https://soroban-rpc.mainnet.stellar.gateway.fm"
+          ./ledgersentry fetch --asset USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN --out USDC $servers
+          ./ledgersentry fetch --asset EURC:GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2 --out EURC $servers
+          ./ledgersentry fetch --asset AQUA:GBNZILSTVQZ4R7IKQDGHYGY2QXL5QOFJYQMXPKWRRM5PAV7Y4M67AQUA --out AQUA $servers
           date -u +%Y-%m-%dT%H:%M:%SZ > "$RUNNER_TEMP/time"
           # 1 and 2 are findings such as "changed" or "unknown". They belong on
           # the site and are not failures. An empty result is one.
@@ -56,10 +57,10 @@ jobs:
           path: dist
       - id: site
         uses: actions/deploy-pages@v4
-      - name: Tell the maintainers about a mismatch
+      - name: Tell the maintainers about a mismatch or a disagreement
         run: |
           # This log is public, so it says only that somebody has to look.
-          if jq -e 'any(.[]; .result == "mismatch")' "$RUNNER_TEMP/results.json" > /dev/null; then
-            echo "A check did not match. Repeat it yourself and compare with a second source first."
+          if jq -e 'any(.[]; .result == "mismatch" or .result == "disagreement")' "$RUNNER_TEMP/results.json" > /dev/null; then
+            echo "A check needs a look. Repeat it yourself and compare with a second source first."
             exit 1
           fi
